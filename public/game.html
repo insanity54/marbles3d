@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game - Marbles 3D</title>
+    <style>
+        @font-face {
+            font-family: 'Tandysoft';
+            src: url('data:font/woff2;base64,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') format('woff2'),
+                 url('/assets/Tandysoft.woff2') format('woff2'),
+                 url('/assets/Tandysoft.ttf') format('truetype');
+            font-display: block;
+        }
+        body { margin: 0; overflow: hidden; background: #87CEEB; }
+        #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+        .screen { position: absolute; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: all; background: rgba(0,0,0,0.7); color: white; }
+        .hidden { display: none; }
+        #readyText { font-size: 72px; font-weight: bold; }
+        #chatBubble {
+            position: absolute;
+            display: none;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 180;
+            max-width: 560px;
+            padding: 6px 10px;
+            font-family: 'Tandysoft', monospace;
+            font-size: 24pt;
+            line-height: 1.15;
+            color: #ffff00;
+            text-align: left;
+            text-transform: uppercase;
+            text-shadow: 0 0 4px #000, 0 2px 2px #000, 0 0 8px #000;
+            transform: translate(-50%, -100%);
+        }
+        #chatAvatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #ffff00; flex: 0 0 auto; }
+        #chatName { color: #fff; font-weight: bold; margin-right: 8px; white-space: nowrap; }
+        #leaderboard { background: rgba(0,0,0,0.8); padding: 30px; border-radius: 10px; min-width: 300px; }
+        .item { display: flex; justify-content: space-between; padding: 5px; }
+        .cookie-spin {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            margin-left: 8px;
+            vertical-align: middle;
+            animation: cookie-spin 1.4s linear infinite;
+        }
+        @keyframes cookie-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+<link rel="icon" href="/favicon.ico">
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <svg id="linesOverlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 150;"></svg>
+    <div id="chatBubble">
+        <img id="chatAvatar" alt="">
+        <div><span id="chatName"></span><span id="chatText"></span></div>
+    </div>
+    <div id="ui">
+        <button id="endRaceBtn" class="btn btn-danger btn-sm" style="position: absolute; top: 10px; right: 10px; z-index: 200; display: none; pointer-events: all;">End Race Early</button>
+        <div id="eventViewer" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 130px; right: 10px; pointer-events: all; z-index: 200; font-size: 11px; min-width: 160px; max-height: 300px; overflow-y: auto;">
+            <div style="font-weight:bold;margin-bottom:6px;">Events</div>
+            <div id="eventList"></div>
+        </div>
+        <div id="rightPanel" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 60px; right: 10px; pointer-events: all; z-index: 200; font-size: 12px; min-width: 160px;">
+            <label class="form-check"><input type="checkbox" class="form-check-input" id="showNames"><span class="form-check-label ms-1">Player Names</span></label>
+            <label class="form-check mt-1"><input type="checkbox" class="form-check-input" id="showLines"><span class="form-check-label ms-1">Lines to Marbles</span></label>
+            <div id="nameList" style="margin-top: 8px;"></div>
+        </div>
+        <div id="fpsPanel" class="card bg-dark p-1 shadow-sm" style="position: absolute; top: 10px; left: 10px; pointer-events: none; z-index: 200; color: #0f0; font-size: 12px; font-family: monospace;">
+            <div id="fpsText">FPS: 0</div>
+            <canvas id="fpsGraph" width="120" height="30" style="display:block;margin-top:4px;"></canvas>
+        </div>
+        <div id="physicsControls" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 440px; right: 10px; pointer-events: all; z-index: 200; font-size: 12px; max-height: calc(100vh - 450px); overflow-y: auto;">
+            <div style="margin-bottom: 5px;">Gravity <input type="range" class="form-range" id="gravity" min="2" max="40" step="0.5" value="25"></div>
+            <div style="margin-bottom: 5px;">Friction <input type="range" class="form-range" id="friction" min="0" max="1" step="0.01" value="0.4"></div>
+            <div style="margin-bottom: 5px;">Restitution <input type="range" class="form-range" id="restitution" min="0" max="1" step="0.01" value="0.2"></div>
+            <div style="margin-bottom: 5px;">Linear Damping <input type="range" class="form-range" id="linearDamping" min="0" max="0.5" step="0.01" value="0.05"></div>
+            <div style="margin-bottom: 5px;">Angular Damping <input type="range" class="form-range" id="angularDamping" min="0" max="0.5" step="0.01" value="0.1"></div>
+            <div style="margin-bottom: 5px;">Camera Orbit <input type="range" class="form-range" id="camSpeed" min="0" max="0.05" step="0.001" value="0.008"></div>
+            <div style="margin-bottom: 5px;">Time Scale <input type="range" class="form-range" id="timeScale" min="0.5" max="5" step="0.1" value="1.0"></div>
+            <button id="saveSettings" class="btn btn-primary btn-sm mt-2">Save Settings</button>
+        </div>
+        <div id="controls" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 80px; left: 10px; pointer-events: all; z-index: 200; font-size: 12px; max-height: calc(100vh - 90px); overflow-y: auto;">
+            <div id="chuteEditor" class="border-top mt-2 pt-2" style="display:none;">
+                <div style="font-weight:bold;margin-bottom:4px;">Chute Editor</div>
+                <div style="margin-bottom:4px;">
+                    <select class="form-select form-select-sm d-inline-block" id="chuteSelect" style="max-width:120px;"></select>
+                    <button id="addChute" class="btn btn-sm btn-outline-light me-1" title="Add chute">+</button>
+                    <button id="duplicateChute" class="btn btn-sm btn-outline-light me-1" title="Duplicate chute">⧉</button>
+                    <button id="deleteChute" class="btn btn-sm btn-outline-danger me-1" title="Delete chute">✕</button>
+                    <button id="fitChute" class="btn btn-sm btn-outline-light me-1" title="Fit view">Fit</button>
+                    <button id="locateChute" class="btn btn-sm btn-outline-info me-1" title="Locate chute">👁</button>
+                </div>
+                <div style="margin-bottom:4px;">
+                    Camera <select class="form-select form-select-sm d-inline-block" id="cameraSelect" style="max-width:140px;"><option value="finish">Finish camera</option><option value="preStart">Pre-start camera</option></select>
+                </div>
+                <div style="margin-bottom:4px;">
+                    <label><input type="checkbox" id="cameraPathMode"> Draw camera path</label>
+                    Speed <input type="number" class="form-control form-control-sm d-inline-block" id="cameraPathSpeed" min="1" step="5" style="width:55px;">
+                    Y <input type="number" class="form-control form-control-sm d-inline-block" id="camPathY" step="5" style="width:60px;">
+                    <button id="clearCameraPath" class="btn btn-sm btn-outline-danger me-1" title="Clear camera path">Clear</button>
+                </div>
+                <div style="margin-bottom:4px;">
+                    <label>Color <input type="color" class="form-control form-control-color form-control-sm d-inline-block" id="chuteColor" value="#6b46c1"></label>
+                </div>
+                <div style="margin-bottom:4px;">
+                    Width <input type="number" class="form-control form-control-sm d-inline-block" id="chuteWidth" value="18" min="1" step="1" style="width:50px;">
+                    Slope <input type="number" class="form-control form-control-sm d-inline-block" id="chuteSlope" value="9" step="1" style="width:50px;">
+                </div>
+                <div style="margin-bottom:4px;">
+                    Start Y <input type="number" class="form-control form-control-sm d-inline-block" id="chuteStartY" value="180" step="5" style="width:60px;">
+                </div>
+                <div style="position:relative;display:inline-block;">
+                    <canvas id="chuteCanvas" width="360" height="240" style="border:1px solid #555;background:#111;cursor:crosshair;touch-action:none;"></canvas>
+                    <div id="finishCamHeightWrap" style="display:none;position:absolute;left:calc(100% + 8px);top:0;height:230px;text-align:center;">
+                        <div id="finishCamHeightLabel" style="font-size:10px;color:#ffd166;">Cam Y</div>
+                        <input type="range" class="form-range" id="finishCamHeight" min="-1000" max="2000" step="5" style="writing-mode:vertical-lr;direction:rtl;width:24px;height:190px;">
+                        <div id="finishCamHeightValue" style="font-size:10px;color:#ffd166;">200</div>
+                    </div>
+                </div>
+                <div id="editorScaleInfo" style="margin-top:4px;font-size:10px;color:#8cf;"></div>
+                <div style="margin-top:4px;font-size:10px;color:#bbb;">Chute mode: click empty adds chute point. Camera path mode: click empty adds path point. Drag: move · Right-click: delete · Wheel: zoom · Middle-drag: pan</div>
+                <div id="pointEditor" class="border-top mt-2 pt-2">
+                    <div style="margin-bottom:4px;">Point overrides</div>
+                    <div>
+                        Width <input type="number" class="form-control form-control-sm d-inline-block" id="pointWidth" placeholder="default" step="1" style="width:60px;">
+                        Slope <input type="number" class="form-control form-control-sm d-inline-block" id="pointSlope" placeholder="default" step="1" style="width:60px;">
+                        Roll <input type="number" class="form-control form-control-sm d-inline-block" id="pointRoll" placeholder="0" step="1" style="width:60px;">
+                    </div>
+                    <div style="margin-top:4px;">
+                        <button id="resetHandles" class="btn btn-sm btn-outline-light me-1">Reset handles</button>
+                        <button id="deletePoint" class="btn btn-sm btn-outline-danger me-1">Delete point</button>
+                        <button id="saveChute" class="btn btn-sm btn-success">Save</button>
+                    </div>
+                </div>
+                <div id="finishCamEditor" class="border-top mt-2 pt-2">
+                    <div style="margin-bottom:4px;">Camera pos / look</div>
+                    <div>Pos <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosX" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosY" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosZ" step="1" style="width:55px;"></div>
+                    <div>Look <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookX" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookY" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookZ" step="1" style="width:55px;"></div>
+                </div>
+            </div>
+        </div>
+        <div id="lineupScreen" class="screen">
+            <div>
+                <h1>Player Lineup</h1>
+                <div id="playerList" style="display: flex; gap: 20px; flex-wrap: wrap;"></div>
+                <button id="startRaceBtn" class="btn btn-primary btn-lg mt-3">Start Race</button>
+                <button id="edit3dBtn" class="btn btn-warning btn-lg mt-3 ms-2">Edit</button>
+                <a href="/" class="btn btn-secondary btn-lg mt-3 ms-2">Home</a>
+            </div>
+        </div>
+        <div id="edit3dUI" class="card bg-dark text-light p-2 shadow-sm" style="display:none;position:absolute;top:10px;right:10px;pointer-events:all;z-index:250;font-size:12px;text-align:center;min-width:420px;max-height:calc(100vh - 20px);overflow-y:auto;">
+            <div style="font-weight:bold;margin-bottom:4px;">3D Chute Editor</div>
+            <div style="color:#bbb;margin-bottom:6px;">Middle-drag: pan · Right-drag: orbit · Wheel: zoom · Click point: select · Drag arrows: move</div>
+            <div class="border-top pt-2" style="text-align:left;">
+                <div style="font-weight:bold;margin-bottom:4px;">Chutes</div>
+                <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
+                    <select class="form-select form-select-sm" id="edit3dChuteSelect" style="max-width:130px;"></select>
+                    <button id="edit3dAddChute" class="btn btn-sm btn-outline-light" title="Add chute">+</button>
+                    <button id="edit3dDeleteChute" class="btn btn-sm btn-outline-danger" title="Delete chute">✕</button>
+                </div>
+            </div>
+            <div class="border-top mt-2 pt-2" style="text-align:left;">
+                <div style="font-weight:bold;margin-bottom:4px;">Camera Path</div>
+                <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
+                    <button id="edit3dAddCamPath" class="btn btn-sm btn-outline-info">+ Add point</button>
+                    <button id="edit3dDeleteCamPath" class="btn btn-sm btn-outline-danger">Delete selected</button>
+                </div>
+                <div>Speed <input type="number" class="form-control form-control-sm d-inline-block" id="edit3dCamPathSpeed" min="1" step="5" style="width:60px;"></div>
+            </div>
+            <div class="border-top mt-2 pt-2" style="text-align:left;">
+                <div style="font-weight:bold;margin-bottom:4px;">Enemies</div>
+                <div id="edit3dEnemyList" style="margin-bottom:4px;"></div>
+                <div style="display:flex;gap:4px;align-items:center;">
+                    <select class="form-select form-select-sm" id="edit3dEnemyType" style="max-width:130px;">
+                        <option value="orbiter">Orbiter</option>
+                        <option value="reciprocator">Reciprocator</option>
+                        <option value="zigzag">Zig-Zag</option>
+                    </select>
+                    <button id="edit3dAddEnemy" class="btn btn-sm btn-outline-light" title="Add enemy">+ Add</button>
+                </div>
+            </div>
+            <div class="border-top mt-2 pt-2">
+                <button id="save3dEditBtn" class="btn btn-sm btn-success me-2">Save</button>
+                <button id="exit3dEditBtn" class="btn btn-sm btn-warning">Exit &amp; Save</button>
+            </div>
+        </div>
+        <div id="preRaceScreen" class="screen hidden" style="background: transparent; pointer-events: none;">
+            <div id="readyText">READY</div>
+        </div>
+        <div id="leaderboardScreen" class="screen hidden">
+            <div id="leaderboard">
+                <h2>Leaderboard</h2>
+                <div id="leaderboardList"></div>
+                <button id="editLevelBtn" class="btn btn-primary mt-2">Edit</button>
+                <button onclick="location.href='/'" class="btn btn-secondary mt-2 ms-2">Home</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+            "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+        }
+    }
+    </script>
+    <script type="module" src="/game3d.js"></script>
+</body>
+</html>

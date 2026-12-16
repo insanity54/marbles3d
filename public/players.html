@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Players - Marbles 3D</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="icon" href="/favicon.ico">
+</head>
+<body class="bg-dark text-light">
+    <div class="container mt-5">
+        <h1 class="text-center mb-4">Players</h1>
+
+        <div class="card bg-secondary mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Add Players</h5>
+                <div class="mb-3">
+                    <textarea class="form-control" id="playerUrls" rows="5" placeholder="Enter YouTube URLs (videos, Shorts, or channels — one per line)"></textarea>
+                </div>
+                <button class="btn btn-info" id="fetchPlayers">Fetch Players</button>
+            </div>
+        </div>
+
+        <div id="playerList" class="row g-3 mb-4"></div>
+
+        <div class="text-center mb-4">
+            <button class="btn btn-danger" id="clearPlayers">Clear All Players</button>
+            <a href="/level/1" class="btn btn-success">Go to Game</a>
+            <a href="/" class="btn btn-secondary">Home</a>
+        </div>
+
+        <div class="card bg-secondary mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Copy Handles</h5>
+                <textarea class="form-control" id="playerHandles" rows="3" readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[ch]);
+        }
+
+        function avatarSrc(url) {
+            const raw = String(url || '');
+            if (!raw || raw.startsWith('/api/avatar?')) return raw;
+            return '/api/avatar?url=' + encodeURIComponent(raw);
+        }
+
+        function updateHandles(players) {
+            const el = document.getElementById('playerHandles');
+            if (!el) return;
+            const handles = (players || []).map(player => {
+                const name = String(player.username || '').trim();
+                if (!name) return '';
+                return name.startsWith('@') ? name : '@' + name;
+            }).filter(Boolean);
+            el.value = handles.join(' ');
+        }
+
+        function renderPlayers(players) {
+            const list = document.getElementById('playerList');
+            list.innerHTML = '';
+            updateHandles(players);
+            (players || []).forEach(player => {
+                const message = player.message || player.comment_text || '';
+                const col = document.createElement('div');
+                col.className = 'col-md-3';
+                col.innerHTML = `
+                    <div class="card">
+                        <img src="${escapeHtml(avatarSrc(player.avatar_url))}" class="card-img-top rounded-circle p-2">
+                        <div class="card-body text-center">
+                            <p class="card-text">${escapeHtml(player.username)}</p>
+                            ${message ? `<p class="card-text small text-muted mb-0">${escapeHtml(message)}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+                list.appendChild(col);
+            });
+        }
+
+        const stored = localStorage.getItem('players');
+        if (stored) {
+            try { renderPlayers(JSON.parse(stored)); } catch (e) {}
+        }
+
+        document.getElementById('fetchPlayers').addEventListener('click', async () => {
+            const urlsText = document.getElementById('playerUrls').value;
+            const urls = urlsText.split('\n').filter(u => u.trim());
+
+            if (urls.length === 0) {
+                alert('Please enter at least one URL');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/players', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ urls })
+                });
+                const data = await res.json();
+                const players = data.players || [];
+                // Deduplicate by username and youtube_id
+                const seen = new Set();
+                const unique = players.filter(p => {
+                    const key = p.youtube_id ? ('id:' + p.youtube_id) : ('name:' + p.username);
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
+                localStorage.setItem('players', JSON.stringify(unique));
+                renderPlayers(unique);
+            } catch (e) {
+                alert('Failed to fetch players');
+            }
+        });
+
+        document.getElementById('clearPlayers').addEventListener('click', () => {
+            localStorage.removeItem('players');
+            renderPlayers([]);
+        });
+
+        const handlesField = document.getElementById('playerHandles');
+        if (handlesField) handlesField.addEventListener('focus', () => handlesField.select());
+    </script>
+</body>
+</html>
