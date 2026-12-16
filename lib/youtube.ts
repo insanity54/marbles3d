@@ -280,35 +280,57 @@ async function resolveVideoCommentsViaPage(
     "User-Agent": BROWSER_UA,
     "Accept-Language": "en-US,en;q=0.9",
   };
-  const watchRes = await fetchImpl(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, {
-    headers: {
-      ...headers,
-      // Skip EU consent interstitial when present.
-      "Cookie": "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
-    },
-  });
-  if (!watchRes.ok) throw new Error(`YouTube watch page HTTP ${watchRes.status}`);
-  const html = await watchRes.text();
 
-  const apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
-  const clientVersion = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1];
-  const initialJson = extractJsonObjectAfter(html, "ytInitialData");
-  if (!apiKey || !clientVersion || !initialJson) {
-    const consent = /consent\.youtube\.com|Before you continue to YouTube/i.test(html);
-    throw new Error(consent ? "YouTube consent page blocked watch page" : "YouTube watch page missing initial data");
+  // Fetch the watch page; occasionally YouTube serves a variant without comment
+  // continuation data, so retry a couple of times before giving up.
+  let apiKey = "";
+  let clientVersion = "";
+  let token: string | null = null;
+  let lastReason = "";
+  for (let attempt = 0; attempt < 3 && !token; attempt++) {
+    const watchRes = await fetchImpl(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en&gl=US`, {
+      headers: {
+        ...headers,
+        // Skip EU consent interstitial when present.
+        "Cookie": "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
+      },
+    });
+    if (!watchRes.ok) {
+      lastReason = `YouTube watch page HTTP ${watchRes.status}`;
+      continue;
+    }
+    const html = await watchRes.text();
+
+    apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1] || "";
+    clientVersion = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1] || "";
+    const initialJson = extractJsonObjectAfter(html, "ytInitialData");
+    if (!apiKey || !clientVersion || !initialJson) {
+      const consent = /consent\.youtube\.com|Before you continue to YouTube/i.test(html);
+      lastReason = consent ? "YouTube consent page blocked watch page" : "YouTube watch page missing initial data";
+      continue;
+    }
+
+    let initialData: any;
+    try {
+      initialData = JSON.parse(initialJson);
+    } catch {
+      lastReason = "YouTube watch page had invalid ytInitialData";
+      continue;
+    }
+
+    token =
+      findContinuationToken(initialData, t => decodeContinuationToken(t).includes("comments-section")) ||
+      findContinuationToken(initialData);
+    if (!token) {
+      lastReason = "YouTube watch page missing comment continuation token";
+    }
   }
 
-  let initialData: any;
-  try {
-    initialData = JSON.parse(initialJson);
-  } catch {
-    throw new Error("YouTube watch page had invalid ytInitialData");
+  if (!token) {
+    // No continuation token after retries: comments may be disabled, or page variant failed.
+    if (lastReason) console.error(`[youtube] ${videoId}: ${lastReason}`);
+    return [];
   }
-
-  let token =
-    findContinuationToken(initialData, t => decodeContinuationToken(t).includes("comments-section")) ||
-    findContinuationToken(initialData);
-  if (!token) return [];
 
   const players: PlayerRecord[] = [];
   const seen = new Set<string>();
