@@ -202,6 +202,33 @@ function findContinuationToken(root: unknown, predicate?: (token: string) => boo
   return found;
 }
 
+// Extract the first balanced JSON object following `marker` (e.g. "ytInitialData").
+export function extractJsonObjectAfter(source: string, marker: string): string | null {
+  const idx = source.indexOf(marker);
+  if (idx === -1) return null;
+  const start = source.indexOf("{", idx + marker.length);
+  if (start === -1) return null;
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') {
+      inStr = true;
+    } else if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
 export function decodeContinuationToken(token: string): string {
   try {
     const raw = decodeURIComponent(token);
@@ -253,17 +280,30 @@ async function resolveVideoCommentsViaPage(
     "User-Agent": BROWSER_UA,
     "Accept-Language": "en-US,en;q=0.9",
   };
-  const watchRes = await fetchImpl(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, { headers });
-  if (!watchRes.ok) return [];
+  const watchRes = await fetchImpl(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, {
+    headers: {
+      ...headers,
+      // Skip EU consent interstitial when present.
+      "Cookie": "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
+    },
+  });
+  if (!watchRes.ok) throw new Error(`YouTube watch page HTTP ${watchRes.status}`);
   const html = await watchRes.text();
 
   const apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
   const clientVersion = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1];
-  const initialDataMatch = html.match(/ytInitialData\s*=\s*(\{.*?\});\s*<\/script>/s);
-  if (!apiKey || !clientVersion || !initialDataMatch) return [];
+  const initialJson = extractJsonObjectAfter(html, "ytInitialData");
+  if (!apiKey || !clientVersion || !initialJson) {
+    const consent = /consent\.youtube\.com|Before you continue to YouTube/i.test(html);
+    throw new Error(consent ? "YouTube consent page blocked watch page" : "YouTube watch page missing initial data");
+  }
 
   let initialData: any;
-  try { initialData = JSON.parse(initialDataMatch[1]); } catch { return []; }
+  try {
+    initialData = JSON.parse(initialJson);
+  } catch {
+    throw new Error("YouTube watch page had invalid ytInitialData");
+  }
 
   let token =
     findContinuationToken(initialData, t => decodeContinuationToken(t).includes("comments-section")) ||
@@ -377,14 +417,16 @@ export async function resolveYouTubeInput(
     }
 
     // Fallback: public innertube comments endpoint (works without an API key)
+    let fallbackError: Error | null = null;
     try {
       const scraped = await resolveVideoCommentsViaPage(parsed.videoId, url, fetchImpl);
       if (scraped.length > 0) return scraped;
-    } catch {
-      // fall through to API error below if we had one
+    } catch (e: any) {
+      fallbackError = e instanceof Error ? e : new Error(String(e));
     }
 
     if (apiError) throw apiError;
+    if (fallbackError) throw fallbackError;
   }
   return players;
 }

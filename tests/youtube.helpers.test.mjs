@@ -12,6 +12,7 @@ import {
   decodeHtmlEntities,
   decodeContinuationToken,
   parseInnertubeComments,
+  extractJsonObjectAfter,
   resolveYouTubeInput,
 } from '../lib/youtube.ts';
 
@@ -393,5 +394,17 @@ describe('innertube video comments fallback', () => {
     const encoded = encodeURIComponent(Buffer.from('comments-section').toString('base64'));
     assert.equal(decodeContinuationToken(encoded), 'comments-section');
     assert.equal(decodeContinuationToken('%%%invalid'), '');
+  });
+});
+
+describe('extractJsonObjectAfter', () => {
+  test('extracts balanced JSON with braces inside strings', () => {
+    const src = 'var ytInitialData = {"a":"}); not the end","b":{"c":[1,2]}}; var other = 1;';
+    const json = extractJsonObjectAfter(src, 'ytInitialData');
+    assert.deepEqual(JSON.parse(json), { a: '}); not the end', b: { c: [1, 2] } });
+  });
+
+  test('returns null when marker is missing', () => {
+    assert.equal(extractJsonObjectAfter('<html></html>', 'ytInitialData'), null);
   });
 });
