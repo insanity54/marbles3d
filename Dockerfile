@@ -18,3 +18,5 @@ EXPOSE 3000
 
 # Run the server
 CMD ["bun", "server.ts"]
+
+# Updated for new build
