@@ -3158,7 +3158,18 @@ function animate() {
 
     if (raceStarted && !raceFinished) {
         const dt = (1 / 60) * params.timeScale;
-        const subSteps = Math.min(4, Math.max(1, Math.ceil(params.timeScale)));
+        // Fast big drops can move a marble more than its radius per physics
+        // step, letting it tunnel through the thin chute trimesh. Choose the
+        // substep count so per-step travel stays below the marble radius.
+        let maxSpeed = 0;
+        for (const m of marbles) {
+            if (m.userData.finished || !m.body) continue;
+            const speed = m.body.velocity.length();
+            if (speed > maxSpeed) maxSpeed = speed;
+        }
+        const maxStepTravel = MARBLE_R * 0.75;
+        const neededSubSteps = maxSpeed > 0 ? Math.ceil((maxSpeed * dt) / maxStepTravel) : 1;
+        const subSteps = Math.min(20, Math.max(Math.ceil(params.timeScale), 1, neededSubSteps));
         const h = dt / subSteps;
         for (let i = 0; i < subSteps; i++) {
             world.step(h);
