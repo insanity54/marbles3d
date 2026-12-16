@@ -15,10 +15,6 @@
             <div class="card-body">
                 <h5 class="card-title">Settings</h5>
                 <div class="mb-3">
-                    <label class="form-label">YouTube API Key</label>
-                    <input type="password" class="form-control" id="apiKey" placeholder="Enter YouTube API Key">
-                </div>
-                <div class="mb-3">
                     <label class="form-label">Volume (0-99)</label>
                     <input type="range" class="form-range" id="volume" min="0" max="99" value="50">
                     <span id="volumeValue">50</span>
@@ -51,13 +47,10 @@
         });
         volumeInput.addEventListener('input', () => { volumeValue.textContent = volumeInput.value; });
         document.getElementById('saveSettings').addEventListener('click', async () => {
-            const apiKey = document.getElementById('apiKey').value;
             const volume = volumeInput.value;
             const payload = {};
-            if (apiKey.trim() !== '') payload.apiKey = apiKey;
             if (volume.trim() !== '') payload.volume = Number(volume);
             if (Object.keys(payload).length === 0) { alert('Nothing to save'); return; }
-            if (payload.apiKey !== undefined) localStorage.setItem('youtubeApiKey', payload.apiKey);
             if (payload.volume !== undefined) localStorage.setItem('volume', String(payload.volume));
             try {
                 await fetch('/api/config', {

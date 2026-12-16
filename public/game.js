@@ -87,7 +87,7 @@ async function checkConfig() {
         const res = await fetch('/api/config');
         const data = await res.json();
         
-        if (!localStorage.getItem('youtubeApiKey') && !data.hasApiKey) {
+        if (!data.hasApiKey) {
             document.getElementById('configScreen').classList.remove('d-none');
         } else {
             document.getElementById('configScreen').classList.add('d-none');
@@ -99,14 +99,11 @@ async function checkConfig() {
 }
 
 async function saveConfig() {
-    const apiKey = document.getElementById('apiKey').value;
-    localStorage.setItem('youtubeApiKey', apiKey);
-    
     try {
         await fetch('/api/config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ apiKey })
+            body: JSON.stringify({})
         });
     } catch (e) {
         // Continue anyway

@@ -297,9 +297,13 @@ function effectiveHandles(points, i) {
 }
 
 function sampleChute(chute) {
-    const pts = chute.points;
+    let pts = chute.points;
     const samples = [];
-    if (!pts || pts.length === 0) return samples;
+    if (!pts || pts.length === 0) {
+        // Fallback to a default chute based on level config
+        const defChute = makeDefaultChute(chute);
+        pts = defChute.points;
+    }
     let y = chute.startY;
     let prev = null;
     for (let i = 0; i < pts.length - 1; i++) {
@@ -567,20 +571,13 @@ function rebuildCameraPath() {
 }
 
 function sampleCameraPath(distance, out) {
-    if (cameraPathPoints.length === 0) return false;
-    if (!cameraPathCurve || cameraPathLength === 0) {
-        out.copy(cameraPathPoints[0]);
+    if (cameraPathPoints.length === 0 || !cameraPathCurve || cameraPathLength <= 0) {
+        if (cameraPathPoints.length) out.copy(cameraPathPoints[0]);
+        else { out.set(0, 220, 120); } // default pre-start camera position
         return true;
     }
-    if (distance <= 0) {
-        cameraPathCurve.getPointAt(0, out);
-        return true;
-    }
-    if (distance >= cameraPathLength) {
-        cameraPathCurve.getPointAt(1, out);
-        return true;
-    }
-    cameraPathCurve.getPointAt(distance / cameraPathLength, out);
+    const t = Math.min(1, Math.max(0, distance / cameraPathLength));
+    cameraPathCurve.getPointAt(t, out);
     return true;
 }
 
@@ -815,8 +812,6 @@ function createMarbles() {
             angularDamping: params.angularDamping,
             material: new CANNON.Material('marble')
         });
-        body.ccdSpeedThreshold = 0.1;
-        body.ccdIterations = 8;
         world.addBody(body);
 
         marbles.push({

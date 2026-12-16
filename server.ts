@@ -1,8 +1,36 @@
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { getDb, initDB } from "./db";
+import {
+  resolveYouTubeInput,
+  parseAvatarUrl,
+} from "./lib/youtube";
+
+// Read a variable from the local .env file (last occurrence wins).
+// Lets a key added to .env take effect even when a stale value is exported in the shell.
+function readDotEnvVar(name: string): string | undefined {
+  try {
+    const text = readFileSync("./.env", "utf8");
+    let value: string | undefined;
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) continue;
+      if (trimmed.slice(0, eq).trim() !== name) continue;
+      value = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    }
+    return value || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function getYouTubeApiKey(): string {
+  return readDotEnvVar("YOUTUBE_API_KEY") || process.env.YOUTUBE_API_KEY || Bun.env.YOUTUBE_API_KEY || "";
+}
 
 const DB_PATH = "./data/marbles.db";
 const BACKUP_PATH = "./data/marbles.db.backup";
@@ -40,64 +68,6 @@ async function initDB() {
 }
 
 await initDB();
-
-function cleanCommentText(raw: string): string {
-  return (raw || "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 200);
-}
-
-function parseUrl(raw: string): URL | null {
-  const s = (raw || "").trim();
-  if (!s) return null;
-  try { return new URL(s); } catch {}
-  try { return new URL("https://" + s.replace(/^\/+/, "")); } catch {}
-  return null;
-}
-
-function extractChannelHandle(u: URL): string | null {
-  const parts = u.pathname.split("/").filter(Boolean);
-  if (parts[0] && parts[0].startsWith("@")) return parts[0].slice(1);
-  return null;
-}
-
-function extractVideoId(u: URL): string | null {
-  const host = u.hostname.replace(/^www\./, "").replace(/^m\./, "");
-  if (host === "youtu.be") return u.pathname.split("/").filter(Boolean)[0] || null;
-  if (host === "youtube.com" || host === "music.youtube.com" || host === "youtube-nocookie.com") {
-    const v = u.searchParams.get("v");
-    if (v) return v;
-    const parts = u.pathname.split("/").filter(Boolean);
-    if (["shorts", "embed", "live", "v"].includes(parts[0])) return parts[1] || null;
-  }
-  return null;
-}
-
-function parseAvatarUrl(raw: string | null): URL | null {
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:") return null;
-    const host = url.hostname.toLowerCase();
-    if (
-      host === "yt3.googleusercontent.com" ||
-      host.endsWith(".googleusercontent.com") ||
-      host.endsWith(".ggpht.com") ||
-      host.endsWith(".ytimg.com")
-    ) {
-      return url;
-    }
-  } catch {}
-  return null;
-}
 
 async function loadAvatar(url: URL, cachePath: string, metaPath: string) {
   const pending = avatarInflight.get(cachePath);
@@ -164,70 +134,99 @@ const server = Bun.serve({
         try {
           const body = await req.json() as { urls: string[] };
           const urls = body.urls || [];
-          const apiKey = process.env.YOUTUBE_API_KEY || Bun.env.YOUTUBE_API_KEY;
-          
-          const players: any[] = [];
-          
+          const apiKey = getYouTubeApiKey();
+
+          let allPlayers: any[] = [];
           for (const url of urls) {
             try {
-              const parsed = parseUrl(url);
-              const handle = parsed ? extractChannelHandle(parsed) : null;
-              const videoId = parsed ? extractVideoId(parsed) : null;
-
-              if (handle) {
-                const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&forHandle=${handle}&key=${apiKey}`);
-                const data = await res.json();
-                if (data.items && data.items.length > 0) {
-                  const ch = data.items[0];
-                  players.push({
-                    username: ch.snippet.title,
-                    avatar_url: ch.snippet.thumbnails?.default?.url || ch.snippet.thumbnails?.medium?.url,
-                    comment_text: "",
-                    message: "",
-                    source_url: url,
-                    youtube_id: ch.id
-                  });
-                }
-              } else if (videoId) {
-                // Only commenters become players. The video's channel owner is
-                // not added automatically; they appear only if they commented.
-                try {
-                  const cRes = await fetch(`https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${videoId}&maxResults=100&textFormat=plainText&key=${apiKey}`);
-                  const cData = await cRes.json();
-                  if (cData.items) {
-                    for (const item of cData.items) {
-                      const c = item.snippet.topLevelComment.snippet;
-                      const message = cleanCommentText(c.textDisplay);
-                      players.push({
-                        username: c.authorDisplayName,
-                        avatar_url: c.authorProfileImageUrl,
-                        comment_text: c.textDisplay,
-                        message,
-                        source_url: url,
-                        youtube_id: c.authorChannelId?.value
-                      });
-                    }
-                  }
-                } catch {}
-              }
+              const found = await resolveYouTubeInput(url, apiKey);
+              allPlayers.push(...found);
             } catch (e) {
               console.error("Failed to fetch for url", url, e);
             }
           }
-          
-          // Deduplicate by youtube_id (preferred) then username
+
+          // Deduplicate identical entries (same author and same comment text),
+          // preserving multiple distinct comments by the same author.
           const seen = new Set();
-          const uniquePlayers = players.filter(p => {
-            const key = p.youtube_id ? `id:${p.youtube_id}` : `name:${p.username}`;
+          const uniquePlayers = allPlayers.filter(p => {
+            const key = `${p.youtube_id ? `id:${p.youtube_id}` : `name:${p.username}`}:${p.comment_text || p.message || ""}`;
             if (seen.has(key)) return false;
             seen.add(key);
             return true;
           });
-          
+
           return Response.json({ players: uniquePlayers });
         } catch (e) {
           return Response.json({ error: "Failed to fetch players" }, { status: 500 });
         }
+      },
+      GET: async (req) => {
+        // SSE stream: resolves each URL and pushes progress events
+        const url = new URL(req.url);
+        const urls = url.searchParams.getAll("urls").filter(Boolean);
+        const apiKey = getYouTubeApiKey();
+
+        const encode = (event: string, data: unknown) =>
+          `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream({
+          start(controller) {
+            (async () => {
+              try {
+                let allPlayers: any[] = [];
+                const dedupe = () => {
+                  const seen = new Set();
+                  return allPlayers.filter(p => {
+                    const key = `${p.youtube_id ? `id:${p.youtube_id}` : `name:${p.username}`}:${p.comment_text || p.message || ""}`;
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                  });
+                };
+                for (let i = 0; i < urls.length; i++) {
+                  const u = urls[i];
+                  let found: any[] = [];
+                  let error: string | null = null;
+                  try {
+                    found = await resolveYouTubeInput(u, apiKey);
+                    allPlayers.push(...found);
+                  } catch (e: any) {
+                    error = e?.message || String(e);
+                    console.error("Failed to fetch for url", u, e);
+                  }
+                  controller.enqueue(encoder.encode(encode("player", {
+                    url: u,
+                    index: i + 1,
+                    total: urls.length,
+                    found,
+                    players: dedupe(),
+                    error,
+                  })));
+                }
+                controller.enqueue(encoder.encode(encode("done", {
+                  players: dedupe(),
+                  total: urls.length,
+                })));
+                controller.close();
+              } catch (e) {
+                console.error("SSE stream error", e);
+                controller.enqueue(encoder.encode(encode("stream-error", { message: String(e) })));
+                controller.close();
+              }
+            })();
+          },
+        });
+
+        return new Response(stream, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream",
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+          },
+        });
       },
     },
     "/api/avatar": {
@@ -253,7 +252,8 @@ const server = Bun.serve({
     },
     "/api/config": {
       GET: async (req) => {
-        return Response.json({ hasApiKey: false });
+        const hasKey = !!getYouTubeApiKey();
+        return Response.json({ hasApiKey: hasKey });
       },
       POST: async (req) => {
         try {
