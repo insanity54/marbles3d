@@ -173,7 +173,7 @@ async function init() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87CEEB);
 
-    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 4000);
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 20000);
     camera.position.set(0, 220, 120);
     camera.lookAt(0, 90, 0);
 
@@ -2827,6 +2827,13 @@ function updateEdit3DCamera() {
         edit3dTarget.z + Math.cos(edit3dYaw) * cp * edit3dDistance
     );
     camera.lookAt(edit3dTarget);
+    // No render distance in the 3D editor: keep the far plane well beyond
+    // everything when zoomed out or panned far away.
+    const desiredFar = Math.max(20000, edit3dDistance * 50 + 10000);
+    if (camera.far !== desiredFar) {
+        camera.far = desiredFar;
+        camera.updateProjectionMatrix();
+    }
 }
 
 function edit3dRaycaster(event) {
@@ -3066,6 +3073,8 @@ async function exit3DEdit() {
     if (pc) pc.style.display = '';
     const controls = document.getElementById('controls');
     if (controls) controls.style.display = '';
+    camera.far = 20000;
+    camera.updateProjectionMatrix();
     resetToPregame();
     if (editorEnabled) {
         syncChuteControls();
