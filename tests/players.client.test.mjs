@@ -73,12 +73,12 @@ describe('mergePlayerEvent', () => {
 describe('describePlayerEvent', () => {
   test('reports progress and found count', () => {
     const s = describePlayerEvent({ index: 2, total: 4, url: '@00p13p', found: [{}, {}] });
-    assert.equal(s, '2/4 @00p13p — 2 player(s) found');
+    assert.equal(s, '2/4 @00p13p -- 2 player(s) found');
   });
 
   test('reports API error', () => {
     const s = describePlayerEvent({ index: 1, total: 4, url: '@AverageMann', error: 'API key not valid' });
-    assert.equal(s, '1/4 @AverageMann — error: API key not valid');
+    assert.equal(s, '1/4 @AverageMann -- error: API key not valid');
   });
 });
 

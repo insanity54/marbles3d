@@ -28,16 +28,31 @@
             max-width: 560px;
             padding: 6px 10px;
             font-family: 'Tandysoft', monospace;
-            font-size: 24pt;
-            line-height: 1.15;
-            color: #ffff00;
             text-align: left;
             text-transform: uppercase;
             text-shadow: 0 0 4px #000, 0 2px 2px #000, 0 0 8px #000;
             transform: translate(-50%, -100%);
         }
         #chatAvatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #ffff00; flex: 0 0 auto; }
-        #chatName { color: #fff; font-weight: bold; margin-right: 8px; white-space: nowrap; }
+        .chat-text-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+        #chatText { color: #ffff00; font-size: 24pt; line-height: 1.05; text-transform: uppercase; }
+        #chatName { color: #fff; font-size: 14pt; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+        #levelCreator {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            z-index: 240;
+            max-width: 45vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            pointer-events: none;
+            font-family: 'Tandysoft', monospace;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            color: #fff;
+            text-shadow: 0 0 4px #000, 0 1px 2px #000;
+        }
         #leaderboard { background: rgba(0,0,0,0.8); padding: 30px; border-radius: 10px; min-width: 300px; }
         .item { display: flex; justify-content: space-between; padding: 5px; }
         .cookie-spin {
@@ -60,7 +75,10 @@
     <svg id="linesOverlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 150;"></svg>
     <div id="chatBubble">
         <img id="chatAvatar" alt="">
-        <div><span id="chatName"></span><span id="chatText"></span></div>
+        <div class="chat-text-stack">
+            <div id="chatText"></div>
+            <div id="chatName"></div>
+        </div>
     </div>
     <div id="ui">
         <button id="endRaceBtn" class="btn btn-danger btn-sm" style="position: absolute; top: 10px; right: 10px; z-index: 200; display: none; pointer-events: all;">End Race Early</button>
@@ -87,64 +105,155 @@
             <div style="margin-bottom: 5px;">Time Scale <input type="range" class="form-range" id="timeScale" min="0.5" max="5" step="0.1" value="1.0"></div>
             <button id="saveSettings" class="btn btn-primary btn-sm mt-2">Save Settings</button>
         </div>
-        <div id="controls" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 80px; left: 10px; pointer-events: all; z-index: 200; font-size: 12px; max-height: calc(100vh - 90px); overflow-y: auto;">
-            <div id="chuteEditor" class="border-top mt-2 pt-2" style="display:none;">
-                <div style="font-weight:bold;margin-bottom:4px;">Chute Editor</div>
-                <div style="margin-bottom:4px;">
-                    <select class="form-select form-select-sm d-inline-block" id="chuteSelect" style="max-width:120px;"></select>
-                    <button id="addChute" class="btn btn-sm btn-outline-light me-1" title="Add chute">+</button>
-                    <button id="duplicateChute" class="btn btn-sm btn-outline-light me-1" title="Duplicate chute">⧉</button>
-                    <button id="deleteChute" class="btn btn-sm btn-outline-danger me-1" title="Delete chute">✕</button>
-                    <button id="fitChute" class="btn btn-sm btn-outline-light me-1" title="Fit view">Fit</button>
-                    <button id="locateChute" class="btn btn-sm btn-outline-info me-1" title="Locate chute">👁</button>
-                </div>
-                <div style="margin-bottom:4px;">
-                    Camera <select class="form-select form-select-sm d-inline-block" id="cameraSelect" style="max-width:140px;"><option value="finish">Finish camera</option><option value="preStart">Pre-start camera</option></select>
-                </div>
-                <div style="margin-bottom:4px;">
-                    <label><input type="checkbox" id="cameraPathMode"> Draw camera path</label>
-                    Speed <input type="number" class="form-control form-control-sm d-inline-block" id="cameraPathSpeed" min="1" step="5" style="width:55px;">
-                    Y <input type="number" class="form-control form-control-sm d-inline-block" id="camPathY" step="5" style="width:60px;">
-                    <button id="clearCameraPath" class="btn btn-sm btn-outline-danger me-1" title="Clear camera path">Clear</button>
-                </div>
-                <div style="margin-bottom:4px;">
-                    <label>Color <input type="color" class="form-control form-control-color form-control-sm d-inline-block" id="chuteColor" value="#6b46c1"></label>
-                </div>
-                <div style="margin-bottom:4px;">
-                    Width <input type="number" class="form-control form-control-sm d-inline-block" id="chuteWidth" value="18" min="1" step="1" style="width:50px;">
-                    Slope <input type="number" class="form-control form-control-sm d-inline-block" id="chuteSlope" value="9" step="1" style="width:50px;">
-                </div>
-                <div style="margin-bottom:4px;">
-                    Start Y <input type="number" class="form-control form-control-sm d-inline-block" id="chuteStartY" value="180" step="5" style="width:60px;">
-                </div>
-                <div style="position:relative;display:inline-block;">
-                    <canvas id="chuteCanvas" width="360" height="240" style="border:1px solid #555;background:#111;cursor:crosshair;touch-action:none;"></canvas>
-                    <div id="finishCamHeightWrap" style="display:none;position:absolute;left:calc(100% + 8px);top:0;height:230px;text-align:center;">
-                        <div id="finishCamHeightLabel" style="font-size:10px;color:#ffd166;">Cam Y</div>
-                        <input type="range" class="form-range" id="finishCamHeight" min="-1000" max="2000" step="5" style="writing-mode:vertical-lr;direction:rtl;width:24px;height:190px;">
-                        <div id="finishCamHeightValue" style="font-size:10px;color:#ffd166;">200</div>
+        <div id="controls" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 80px; left: 10px; pointer-events: all; z-index: 200; font-size: 12px; max-height: calc(100vh - 90px); overflow-y: auto; width: 400px;">
+            <div id="chuteEditor" style="display:none;">
+                <div id="chuteEditorSection" class="border rounded p-2 mb-2">
+                    <div style="font-weight:bold;margin-bottom:6px;">Chute Editor</div>
+                    <div style="margin-bottom:4px;">
+                        <select class="form-select form-select-sm d-inline-block" id="chuteSelect" style="max-width:120px;"></select>
+                        <button id="addChute" class="btn btn-sm btn-outline-light me-1" title="Add chute">+</button>
+                        <button id="duplicateChute" class="btn btn-sm btn-outline-light me-1" title="Duplicate chute">⧉</button>
+                        <button id="deleteChute" class="btn btn-sm btn-outline-danger me-1" title="Delete chute">✕</button>
+                    </div>
+                    <div style="margin-bottom:4px;">
+                        <label>Color <input type="color" class="form-control form-control-color form-control-sm d-inline-block" id="chuteColor" value="#6b46c1"></label>
+                    </div>
+                    <div style="margin-bottom:4px;">
+                        Width <input type="number" class="form-control form-control-sm d-inline-block" id="chuteWidth" value="18" min="1" step="1" style="width:50px;">
+                        Slope <input type="number" class="form-control form-control-sm d-inline-block" id="chuteSlope" value="9" step="1" style="width:50px;">
+                        Start Y <input type="number" class="form-control form-control-sm d-inline-block" id="chuteStartY" value="180" step="5" style="width:60px;">
+                    </div>
+                    <div style="margin-bottom:4px;font-size:10px;color:#bbb;">Click a point node to select · Drag arrows to move · Double-click the chute line to add a point</div>
+                    <div id="chutePieceTools" class="border-top mt-2 pt-2" style="display:none;">
+                        <div style="margin-bottom:4px;">Add next point</div>
+                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:4px;">
+                            <button type="button" class="btn btn-sm btn-outline-light chute-turn-btn" data-direction="left" data-tightness="tight" style="font-size:10px;padding:3px 2px;">Tight Left Turn</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-turn-btn" data-direction="left" data-tightness="medium" style="font-size:10px;padding:3px 2px;">Medium Left Turn</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-turn-btn" data-direction="left" data-tightness="sweeping" style="font-size:10px;padding:3px 2px;">Sweeping Left Turn</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-turn-btn" data-direction="right" data-tightness="tight" style="font-size:10px;padding:3px 2px;">Tight Right Turn</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-turn-btn" data-direction="right" data-tightness="medium" style="font-size:10px;padding:3px 2px;">Medium Right Turn</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-turn-btn" data-direction="right" data-tightness="sweeping" style="font-size:10px;padding:3px 2px;">Sweeping Right Turn</button>
+                        </div>
+                        <div style="margin-bottom:4px;">Slope preset</div>
+                        <div style="display:flex;gap:4px;">
+                            <button type="button" class="btn btn-sm btn-outline-light chute-slope-preset-btn flex-fill" data-slope="gentle">Gentle</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-slope-preset-btn flex-fill" data-slope="default">Default</button>
+                            <button type="button" class="btn btn-sm btn-outline-light chute-slope-preset-btn flex-fill" data-slope="steep">Steep</button>
+                        </div>
+                    </div>
+                    <div id="pointEditor" class="border-top mt-2 pt-2">
+                        <div>
+                            <button id="resetHandles" class="btn btn-sm btn-outline-light me-1">Reset handles</button>
+                            <button id="deletePoint" class="btn btn-sm btn-outline-danger me-1">Delete point</button>
+                        </div>
                     </div>
                 </div>
-                <div id="editorScaleInfo" style="margin-top:4px;font-size:10px;color:#8cf;"></div>
-                <div style="margin-top:4px;font-size:10px;color:#bbb;">Chute mode: click empty adds chute point. Camera path mode: click empty adds path point. Drag: move · Right-click: delete · Wheel: zoom · Middle-drag: pan</div>
-                <div id="pointEditor" class="border-top mt-2 pt-2">
-                    <div style="margin-bottom:4px;">Point overrides</div>
-                    <div>
-                        Width <input type="number" class="form-control form-control-sm d-inline-block" id="pointWidth" placeholder="default" step="1" style="width:60px;">
-                        Slope <input type="number" class="form-control form-control-sm d-inline-block" id="pointSlope" placeholder="default" step="1" style="width:60px;">
-                        Roll <input type="number" class="form-control form-control-sm d-inline-block" id="pointRoll" placeholder="0" step="1" style="width:60px;">
+
+                <div id="cameraEditorSection" class="border rounded p-2 mb-2">
+                    <div style="font-weight:bold;margin-bottom:6px;">Camera Editor</div>
+                    <div style="margin-bottom:4px;">
+                        Camera <select class="form-select form-select-sm d-inline-block" id="cameraSelect" style="max-width:140px;"><option value="finish">Finish camera</option><option value="preStart">Pre-start camera</option></select>
                     </div>
-                    <div style="margin-top:4px;">
-                        <button id="resetHandles" class="btn btn-sm btn-outline-light me-1">Reset handles</button>
-                        <button id="deletePoint" class="btn btn-sm btn-outline-danger me-1">Delete point</button>
-                        <button id="saveChute" class="btn btn-sm btn-success">Save</button>
+                    <div id="finishCamEditor" class="border-top mt-2 pt-2">
+                        <div style="margin-bottom:4px;">Camera pos / look</div>
+                        <div>Pos <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosX" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosY" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosZ" step="1" style="width:55px;"></div>
+                        <div>Look <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookX" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookY" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookZ" step="1" style="width:55px;"></div>
+                    </div>
+                    <div class="border-top mt-2 pt-2">
+                        <div style="margin-bottom:4px;">
+                            <label><input type="checkbox" id="cameraPathMode"> Draw camera path</label>
+                            <button id="edit3dAddCamPath" class="btn btn-sm btn-outline-info ms-1">+ Add point</button>
+                            <button id="edit3dDeleteCamPath" class="btn btn-sm btn-outline-danger ms-1">Delete selected</button>
+                            <button id="clearCameraPath" class="btn btn-sm btn-outline-danger ms-1" title="Clear camera path">Clear</button>
+                        </div>
+                        <div style="margin-bottom:4px;">
+                            Y <input type="number" class="form-control form-control-sm d-inline-block" id="camPathY" step="5" style="width:65px;">
+                        </div>
+                        <button type="button" id="setCameraPathFromChute" class="btn btn-sm btn-outline-warning w-100">Set camera path based on chute path</button>
                     </div>
                 </div>
-                <div id="finishCamEditor" class="border-top mt-2 pt-2">
-                    <div style="margin-bottom:4px;">Camera pos / look</div>
-                    <div>Pos <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosX" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosY" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcPosZ" step="1" style="width:55px;"></div>
-                    <div>Look <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookX" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookY" step="1" style="width:55px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="fcLookZ" step="1" style="width:55px;"></div>
+
+                <div id="enemiesEditorSection" class="border rounded p-2 mb-2">
+                    <div style="font-weight:bold;margin-bottom:6px;">Obstacles &amp; Powerups</div>
+                    <div id="edit3dItemPalette" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:6px;"></div>
+                    <div id="edit3dEnemyList" style="margin-bottom:4px;"></div>
                 </div>
+
+                <div id="environmentEditorSection" class="border rounded p-2 mb-2">
+                    <div style="font-weight:bold;margin-bottom:6px;">Environment</div>
+                    <div style="font-size:10px;color:#bbb;margin-bottom:4px;">Environment presets</div>
+                    <div id="environmentPresetGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px;"></div>
+                    <div style="font-size:10px;color:#bbb;margin-bottom:3px;">Custom skybox (optional)</div>
+                    <form id="skyboxForm">
+                        <label for="skyboxFile" style="font-size:11px;margin-bottom:3px;display:block;">Equirectangular skybox (2:1 panorama)</label>
+                        <input type="file" id="skyboxFile" class="form-control form-control-sm mb-2" accept="image/*">
+                        <button type="submit" id="skyboxUploadBtn" class="btn btn-sm btn-info">Upload Skybox</button>
+                        <span id="skyboxStatus" class="ms-2" style="font-size:11px;color:#8cf;"></span>
+                    </form>
+                    <div id="skyboxPreview" style="margin-top:6px;display:none;">
+                        <img id="skyboxPreviewImg" style="width:100%;border-radius:4px;border:1px solid #555;" alt="Skybox preview">
+                        <button type="button" id="clearSkyboxBtn" class="btn btn-sm btn-outline-danger mt-1">Remove Skybox</button>
+                    </div>
+                </div>
+
+                <div class="border-top mt-2 pt-2">
+                    <button id="saveChute" class="btn btn-sm btn-success me-2">Save</button>
+                    <button id="saveTestBtn" class="btn btn-sm btn-primary me-2">Save &amp; Test</button>
+                    <button id="exit3dEditBtn" class="btn btn-sm btn-warning" style="display:none;">Exit &amp; Save</button>
+                </div>
+            </div>
+        </div>
+        <div id="rightEditorStack" style="position:absolute;top:10px;right:10px;z-index:260;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;max-height:calc(100vh - 20px);overflow-y:auto;">
+            <div id="editorModeBar" class="card bg-dark text-light p-2 shadow-sm" style="display:none;pointer-events:all;font-size:12px;min-width:200px;">
+                <div style="font-weight:bold;margin-bottom:6px;text-align:center;">Editor Mode</div>
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                    <button type="button" class="btn btn-sm btn-outline-light editor-mode-btn" data-mode="chutes">Chute Mode</button>
+                    <button type="button" class="btn btn-sm btn-outline-light editor-mode-btn" data-mode="camera">Camera Mode</button>
+                    <button type="button" class="btn btn-sm btn-outline-light editor-mode-btn" data-mode="items">Obstacles &amp; Powerups</button>
+                    <button type="button" class="btn btn-sm btn-outline-light editor-mode-btn" data-mode="environment">Environment</button>
+                </div>
+                <div id="chuteTools" style="margin-top:8px;border-top:1px solid #555;padding-top:6px;display:none;">
+                    <div style="font-weight:bold;margin-bottom:6px;text-align:center;">Chute Tool</div>
+                    <div style="display:flex;flex-direction:column;gap:5px;">
+                        <button type="button" class="btn btn-sm btn-outline-light chute-tool-btn" data-tool="move">Move</button>
+                        <button type="button" class="btn btn-sm btn-outline-light chute-tool-btn" data-tool="scale">Scale</button>
+                        <button type="button" class="btn btn-sm btn-outline-light chute-tool-btn" data-tool="roll">Roll</button>
+                    </div>
+                </div>
+            </div>
+            <div id="cameraFramingMenu" class="card bg-dark text-light p-2 shadow-sm" style="display:none;pointer-events:all;font-size:12px;width:240px;">
+                <div style="font-weight:bold;margin-bottom:6px;text-align:center;">Framing Mode</div>
+                <div style="display:flex;gap:5px;margin-bottom:6px;">
+                    <button type="button" id="camFramingAuto" class="btn btn-sm btn-outline-light flex-fill">Auto</button>
+                    <button type="button" id="camFramingManual" class="btn btn-sm btn-outline-light flex-fill">Manual</button>
+                </div>
+                <div id="camFramingHint" style="font-size:10px;color:#aaa;text-align:center;">Select a camera path point</div>
+                <div id="camManualControls" style="display:none;margin-top:6px;">
+                    <div>Look <input type="number" class="form-control form-control-sm d-inline-block" id="camPathLookX" step="1" style="width:58px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="camPathLookY" step="1" style="width:58px;"> <input type="number" class="form-control form-control-sm d-inline-block" id="camPathLookZ" step="1" style="width:58px;"></div>
+                    <div style="margin-top:4px;">Zoom (FOV°) <input type="number" class="form-control form-control-sm d-inline-block" id="camPathFov" min="5" max="170" step="1" style="width:65px;"></div>
+                    <div style="margin-top:4px;">Hold (ms) <input type="number" class="form-control form-control-sm d-inline-block" id="camPathHold" min="0" step="50" style="width:80px;" title="Pause the camera at this point for this many milliseconds"></div>
+                </div>
+            </div>
+            <div id="cameraTravelMenu" class="card bg-dark text-light p-2 shadow-sm" style="display:none;pointer-events:all;font-size:12px;width:240px;">
+                <div style="font-weight:bold;margin-bottom:6px;text-align:center;">Travel Speed</div>
+                <div style="display:flex;gap:5px;margin-bottom:6px;">
+                    <button type="button" id="camSpeedDynamic" class="btn btn-sm btn-outline-light flex-fill">Dynamic</button>
+                    <button type="button" id="camSpeedFixed" class="btn btn-sm btn-outline-light flex-fill">Fixed</button>
+                </div>
+                <div id="camSpeedFixedControls" style="display:none;margin-bottom:6px;">
+                    <div>Speed <input type="number" class="form-control form-control-sm d-inline-block" id="cameraPathSpeed" min="1" step="5" style="width:70px;"> <span style="font-size:10px;color:#aaa;">units/sec</span></div>
+                </div>
+                <div id="camSpeedDynamicControls" style="display:block;">
+                    <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11px;">
+                        <input type="checkbox" id="camSpeedFavorLeader"> Favor leader when spread
+                    </label>
+                    <div id="camSpeedHint" style="font-size:10px;color:#aaa;margin-top:4px;">Follows the group's progress along the chute path.</div>
+                </div>
+            </div>
+            <div id="cameraPreviewPanel" class="card bg-dark text-light p-2 shadow-sm" style="display:none;pointer-events:all;width:320px;">
+                <div style="font-weight:bold;margin-bottom:4px;">Camera Preview</div>
+                <canvas id="cameraPreviewCanvas" width="304" height="171" style="width:100%;height:auto;border:1px solid #555;border-radius:4px;background:#000;"></canvas>
+                <div id="cameraPreviewLabel" style="font-size:10px;color:#8cf;margin-top:3px;"></div>
             </div>
         </div>
         <div id="lineupScreen" class="screen">
@@ -156,42 +265,6 @@
                 <a href="/" class="btn btn-secondary btn-lg mt-3 ms-2">Home</a>
             </div>
         </div>
-        <div id="edit3dUI" class="card bg-dark text-light p-2 shadow-sm" style="display:none;position:absolute;top:10px;right:10px;pointer-events:all;z-index:250;font-size:12px;text-align:center;min-width:420px;max-height:calc(100vh - 20px);overflow-y:auto;">
-            <div style="font-weight:bold;margin-bottom:4px;">3D Chute Editor</div>
-            <div style="color:#bbb;margin-bottom:6px;">Middle-drag: pan · Right-drag: orbit · Wheel: zoom · Click point: select · Drag arrows: move</div>
-            <div class="border-top pt-2" style="text-align:left;">
-                <div style="font-weight:bold;margin-bottom:4px;">Chutes</div>
-                <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
-                    <select class="form-select form-select-sm" id="edit3dChuteSelect" style="max-width:130px;"></select>
-                    <button id="edit3dAddChute" class="btn btn-sm btn-outline-light" title="Add chute">+</button>
-                    <button id="edit3dDeleteChute" class="btn btn-sm btn-outline-danger" title="Delete chute">✕</button>
-                </div>
-            </div>
-            <div class="border-top mt-2 pt-2" style="text-align:left;">
-                <div style="font-weight:bold;margin-bottom:4px;">Camera Path</div>
-                <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
-                    <button id="edit3dAddCamPath" class="btn btn-sm btn-outline-info">+ Add point</button>
-                    <button id="edit3dDeleteCamPath" class="btn btn-sm btn-outline-danger">Delete selected</button>
-                </div>
-                <div>Speed <input type="number" class="form-control form-control-sm d-inline-block" id="edit3dCamPathSpeed" min="1" step="5" style="width:60px;"></div>
-            </div>
-            <div class="border-top mt-2 pt-2" style="text-align:left;">
-                <div style="font-weight:bold;margin-bottom:4px;">Enemies</div>
-                <div id="edit3dEnemyList" style="margin-bottom:4px;"></div>
-                <div style="display:flex;gap:4px;align-items:center;">
-                    <select class="form-select form-select-sm" id="edit3dEnemyType" style="max-width:130px;">
-                        <option value="orbiter">Orbiter</option>
-                        <option value="reciprocator">Reciprocator</option>
-                        <option value="zigzag">Zig-Zag</option>
-                    </select>
-                    <button id="edit3dAddEnemy" class="btn btn-sm btn-outline-light" title="Add enemy">+ Add</button>
-                </div>
-            </div>
-            <div class="border-top mt-2 pt-2">
-                <button id="save3dEditBtn" class="btn btn-sm btn-success me-2">Save</button>
-                <button id="exit3dEditBtn" class="btn btn-sm btn-warning">Exit &amp; Save</button>
-            </div>
-        </div>
         <div id="preRaceScreen" class="screen hidden" style="background: transparent; pointer-events: none;">
             <div id="readyText">READY</div>
         </div>
@@ -201,6 +274,19 @@
                 <div id="leaderboardList"></div>
                 <button id="editLevelBtn" class="btn btn-primary mt-2">Edit</button>
                 <button onclick="location.href='/'" class="btn btn-secondary mt-2 ms-2">Home</button>
+            </div>
+        </div>
+        <div id="levelCreator">Created by Unknown</div>
+    </div>
+
+    <div id="edit3dBoxSelect" style="display:none;position:fixed;border:1px solid #00e5ff;background:rgba(0,229,255,0.12);pointer-events:none;z-index:1000;"></div>
+    <div id="cameraPathConfirmModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;pointer-events:all;">
+        <div class="card bg-dark text-light p-3" style="max-width:420px;border:1px solid #555;font-size:13px;">
+            <div style="font-weight:bold;margin-bottom:6px;">Set camera path based on chute path?</div>
+            <div style="margin-bottom:12px;color:#ccc;">This will remove any existing camera path.</div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" id="cameraPathConfirmApply" class="btn btn-sm btn-warning">Set camera path</button>
+                <button type="button" id="cameraPathConfirmCancel" class="btn btn-sm btn-secondary">Cancel</button>
             </div>
         </div>
     </div>

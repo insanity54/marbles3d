@@ -32,6 +32,35 @@ function ensureTables(db: Database) {
     config TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
+  const levelCols = db.query("PRAGMA table_info(levels)").all() as { name: string }[];
+  const hasLevelCol = (name: string) => levelCols.some(c => c.name === name);
+  if (!hasLevelCol("user_id")) db.run("ALTER TABLE levels ADD COLUMN user_id INTEGER");
+  if (!hasLevelCol("updated_by")) db.run("ALTER TABLE levels ADD COLUMN updated_by INTEGER");
+  if (!hasLevelCol("save_count")) db.run("ALTER TABLE levels ADD COLUMN save_count INTEGER DEFAULT 0");
+  if (!hasLevelCol("updated_at")) db.run("ALTER TABLE levels ADD COLUMN updated_at DATETIME");
+  db.run(`CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL DEFAULT '',
+    webauthn_user_id TEXT UNIQUE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+  db.run(`CREATE TABLE IF NOT EXISTS passkeys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    credential_id TEXT UNIQUE NOT NULL,
+    public_key TEXT NOT NULL,
+    alg INTEGER NOT NULL,
+    counter INTEGER NOT NULL DEFAULT 0,
+    transports TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+  db.run(`CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+  db.run("DELETE FROM sessions WHERE expires_at <= ?", [Date.now()]);
   const count = db.query("SELECT COUNT(*) as c FROM levels").get() as { c: number };
   if (count.c === 0) {
     db.run("INSERT INTO levels (name, config) VALUES (?, ?)", ["Level 1", JSON.stringify({ level: 1 })]);

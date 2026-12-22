@@ -56,10 +56,10 @@ export function mergePlayerEvent(previous, payload) {
 export function describePlayerEvent(payload) {
     const progress = payload.total ? `${payload.index}/${payload.total} ` : '';
     if (payload.error) {
-        return `${progress}${payload.url} — error: ${payload.error}`;
+        return `${progress}${payload.url} -- error: ${payload.error}`;
     }
     const count = Array.isArray(payload.found) ? payload.found.length : 0;
-    return `${progress}${payload.url} — ${count} player(s) found`;
+    return `${progress}${payload.url} -- ${count} player(s) found`;
 }
 
 export function parseSseChunk(buffer) {
@@ -153,7 +153,7 @@ export function initPlayersPage() {
             try { localStorage.setItem('players', JSON.stringify(allPlayers)); } catch {}
             btn.disabled = false;
             spinner.classList.add('d-none');
-            status.textContent = `Done — ${allPlayers.length} player(s)`;
+            status.textContent = `Done -- ${allPlayers.length} player(s)`;
             if (urlStatus) urlStatus.textContent = '';
             source.close();
         });
