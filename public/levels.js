@@ -65,7 +65,7 @@ newLevelBtn.addEventListener("click", async () => {
         const res = await fetch("/api/levels", { method: "POST" });
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
-            window.location.href = "/settings#auth";
+            window.location.href = "/auth";
             return;
         }
         if (!res.ok || !data.level) throw new Error(data.error || "Failed to create level");

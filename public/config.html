@@ -11,17 +11,6 @@
     <div class="container mt-5" style="max-width:760px;">
         <h1 class="text-center mb-4">Settings</h1>
 
-        <div id="auth" class="card bg-secondary mb-4">
-            <div class="card-body">
-                <h5 class="card-title">Account &amp; Passkey</h5>
-                <div id="authState" class="mb-3">Checking sign-in state...</div>
-                <button id="passkeySignInBtn" class="btn btn-primary me-2" style="display:none;">Sign in with a passkey</button>
-                <a id="setupPasskeyLink" href="/setup" class="btn btn-outline-info me-2">Create a passkey</a>
-                <button id="signOutBtn" class="btn btn-outline-danger" style="display:none;">Sign out</button>
-                <div id="authStatus" class="small mt-2" role="status"></div>
-            </div>
-        </div>
-
         <div class="card bg-secondary mb-4">
             <div class="card-body">
                 <h5 class="card-title">Your Name</h5>
@@ -30,7 +19,7 @@
                     <input type="text" class="form-control" id="displayName" maxlength="60" placeholder="Your name" disabled>
                     <button class="btn btn-info" id="saveNameBtn" disabled>Save Name</button>
                 </div>
-                <div id="nameHint" class="small text-muted mt-2">Sign in with a passkey to set your name.</div>
+                <div id="nameHint" class="small text-muted mt-2">Sign in with a passkey from the <a href="/auth">Account page</a> to set your name.</div>
                 <div id="nameStatus" class="small mt-1" role="status"></div>
             </div>
         </div>

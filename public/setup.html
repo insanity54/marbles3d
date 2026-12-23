@@ -12,14 +12,18 @@
         <h1 class="text-center mb-4">Passkey Setup</h1>
         <div class="card bg-secondary mb-4">
             <div class="card-body">
-                <h5 class="card-title">Account Passkey</h5>
-                <p class="mb-3">Passkeys let you sign in without a password. Create one here, then sign in from <a href="/settings#auth">Settings</a> on this or another device.</p>
+                <h5 class="card-title">Create an Account</h5>
+                <p class="mb-3">Choose a display name and create a passkey. You can change your display name later in <a href="/settings">Settings</a>.</p>
                 <div id="setupAuthState" class="small text-info mb-3"></div>
-                <button id="createPasskeyBtn" class="btn btn-primary">Create a passkey</button>
+                <div id="setupNameGroup" class="mb-3">
+                    <label for="setupDisplayName" class="form-label">Display name</label>
+                    <input type="text" class="form-control" id="setupDisplayName" maxlength="60" placeholder="Your name" autocomplete="nickname">
+                </div>
+                <button id="createPasskeyBtn" class="btn btn-primary">Create passkey</button>
                 <div id="setupStatus" class="small mt-3" role="status"></div>
                 <div id="setupSuccessLinks" class="mt-3 d-none">
-                    <a href="/settings" class="btn btn-info me-2">Set your name in Settings</a>
-                    <a href="/levels" class="btn btn-warning">Create a level</a>
+                    <a href="/levels" class="btn btn-warning me-2">Go to Levels</a>
+                    <a href="/auth" class="btn btn-secondary">Account</a>
                 </div>
             </div>
         </div>

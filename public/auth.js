@@ -97,14 +97,14 @@ export async function getAuthState() {
     return requestJson("/api/auth/me", { cache: "no-store" });
 }
 
-export async function registerPasskey() {
+export async function registerPasskey(displayName = "") {
     if (typeof window === "undefined" || !window.PublicKeyCredential || !navigator.credentials) {
         throw new Error("Passkeys are not supported in this browser");
     }
     const begin = await requestJson("/api/auth/register/begin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}",
+        body: JSON.stringify({ name: displayName }),
     });
     let credential;
     try {

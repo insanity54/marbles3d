@@ -144,6 +144,7 @@ type AuthFlow = {
   rpID: string;
   userId?: number;
   userHandle?: string;
+  pendingName?: string;
 };
 
 const authFlows = new Map<string, AuthFlow>();
@@ -380,6 +381,11 @@ const server = Bun.serve({
         return renderHtmlFile("./public/config.html");
       },
     },
+    "/auth": {
+      GET: async (req) => {
+        return renderHtmlFile("./public/auth.html");
+      },
+    },
     "/setup": {
       GET: async (req) => {
         return renderHtmlFile("./public/setup.html");
@@ -545,9 +551,17 @@ const server = Bun.serve({
         const ctx = getWebAuthnContext(req);
         const db = getDb();
         const user = getSessionUser(req);
+        let body: { name?: string } = {};
+        try { body = await req.json() as { name?: string }; } catch {}
+        const requestedName = String(body?.name || "").trim();
+        if (!user) {
+          if (!requestedName) return Response.json({ error: "Display name is required" }, { status: 400 });
+          if (requestedName.length > 60) return Response.json({ error: "Name must be 60 characters or fewer" }, { status: 400 });
+        }
         let userId: number | undefined;
         let userHandle: string;
         let credentialName: string;
+        let pendingName: string | undefined;
         let excludeCredentials: any[] = [];
         if (user) {
           userId = user.id;
@@ -564,8 +578,9 @@ const server = Bun.serve({
             transports: parseTransports(c.transports),
           }));
         } else {
+          pendingName = requestedName;
           userHandle = bytesToBase64Url(randomBytes(16));
-          credentialName = `player-${randomBytes(3).toString("hex")}`;
+          credentialName = requestedName;
         }
         const challenge = bytesToBase64Url(randomBytes(32));
         const flowId = randomBytes(18).toString("base64url");
@@ -577,6 +592,7 @@ const server = Bun.serve({
           rpID: ctx.rpID,
           userId,
           userHandle,
+          pendingName,
         });
         return Response.json({
           flowId,
@@ -627,12 +643,13 @@ const server = Bun.serve({
           if (existingCred) return Response.json({ error: "This passkey is already registered" }, { status: 409 });
           let userId = flow.userId;
           if (!userId) {
+            const displayName = String(flow.pendingName || "").trim();
+            if (!displayName) throw new Error("Display name is required");
             const inserted = db.run("INSERT INTO users (name, webauthn_user_id) VALUES (?, ?)", [
-              "",
+              displayName,
               flow.userHandle || bytesToBase64Url(randomBytes(16)),
             ]);
             userId = Number(inserted.lastInsertRowid);
-            db.run("UPDATE users SET name = ? WHERE id = ?", [`Player ${userId}`, userId]);
           } else {
             const row = db.query("SELECT id, webauthn_user_id FROM users WHERE id = ?").get(userId) as { id: number; webauthn_user_id: string | null } | null;
             if (!row) return Response.json({ error: "User not found" }, { status: 404 });
