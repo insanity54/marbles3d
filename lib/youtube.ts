@@ -136,6 +136,47 @@ export function decodeHtmlEntities(s: string): string {
     .replace(/&nbsp;/g, " ");
 }
 
+export function cleanDisplayName(raw: string): string {
+  return decodeHtmlEntities(String(raw || "")).trim().replace(/^@+/, "").trim();
+}
+
+// Resolve comment authors that YouTube reports only as "@handle" to their
+// channel display name using the public channel page.
+async function resolveDisplayNamesForPlayers(
+  players: PlayerRecord[],
+  fetchImpl: typeof fetch
+): Promise<PlayerRecord[]> {
+  const cache = new Map<string, string>();
+  for (const player of players) {
+    const current = String(player.username || "");
+    if (!current.startsWith("@")) continue;
+    const key = player.youtube_id || current.toLowerCase();
+    let resolved = cache.get(key);
+    if (!resolved) {
+      try {
+        const url = player.youtube_id
+          ? `https://www.youtube.com/channel/${encodeURIComponent(player.youtube_id)}`
+          : `https://www.youtube.com/@${encodeURIComponent(current.replace(/^@+/, ""))}`;
+        const res = await fetchImpl(url, {
+          headers: {
+            "User-Agent": BROWSER_UA,
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+        });
+        if (res.ok) {
+          const html = await res.text();
+          const parsed = parseChannelPage(html, "");
+          if (parsed && parsed.username) resolved = parsed.username;
+        }
+      } catch {}
+      if (!resolved) resolved = cleanDisplayName(current);
+      cache.set(key, resolved);
+    }
+    player.username = resolved;
+  }
+  return players;
+}
+
 // Parse a public YouTube channel page into a player record.
 // Used as a fallback when the YouTube Data API key is missing/invalid/quota-limited.
 export function parseChannelPage(html: string, sourceUrl: string, fallbackChannelId?: string): PlayerRecord | null {
@@ -152,7 +193,7 @@ export function parseChannelPage(html: string, sourceUrl: string, fallbackChanne
     html.match(/<meta[^>]+itemprop=["']channelId["'][^>]+content=["']([^"']+)["']/i) ||
     html.match(/"channelId":"(UC[A-Za-z0-9_-]{22})"/);
 
-  const username = titleMatch ? decodeHtmlEntities(titleMatch[1]).trim() : "";
+  const username = titleMatch ? cleanDisplayName(titleMatch[1]) : "";
   if (!username) return null;
   const avatarUrl = imageMatch ? decodeHtmlEntities(imageMatch[1]).trim() : undefined;
   const channelId = idMatch ? idMatch[1] : fallbackChannelId;
@@ -355,7 +396,7 @@ async function resolveVideoCommentsViaPage(
     }
     token = parsed.nextToken;
   }
-  return players;
+  return resolveDisplayNamesForPlayers(players, fetchImpl);
 }
 
 // Resolve a single user-supplied YouTube reference (handle, channel id, or video) to player objects.
@@ -396,12 +437,12 @@ export async function resolveYouTubeInput(
       }
     }
 
-    if (players.length > 0) return players;
+    if (players.length > 0) return resolveDisplayNamesForPlayers(players, fetchImpl);
 
     // Fallback: public YouTube channel page (works without an API key)
     try {
       const scraped = await resolveChannelViaPage(parsed, url, fetchImpl);
-      if (scraped.length > 0) return scraped;
+      if (scraped.length > 0) return resolveDisplayNamesForPlayers(scraped, fetchImpl);
     } catch {
       // fall through to API error below if we had one
     }
@@ -431,7 +472,7 @@ export async function resolveYouTubeInput(
               });
             }
           }
-          return players;
+          return resolveDisplayNamesForPlayers(players, fetchImpl);
         }
       } catch (e: any) {
         apiError = e instanceof Error ? e : new Error(String(e));
@@ -442,7 +483,7 @@ export async function resolveYouTubeInput(
     let fallbackError: Error | null = null;
     try {
       const scraped = await resolveVideoCommentsViaPage(parsed.videoId, url, fetchImpl);
-      if (scraped.length > 0) return scraped;
+      if (scraped.length > 0) return resolveDisplayNamesForPlayers(scraped, fetchImpl);
     } catch (e: any) {
       fallbackError = e instanceof Error ? e : new Error(String(e));
     }

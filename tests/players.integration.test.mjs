@@ -182,6 +182,7 @@ describe('/players page integration', () => {
 
     for (const p of d.found) {
       assert.ok(p.username, 'commenter name present');
+      assert.ok(!p.username.startsWith('@'), `commenter should use display name, got ${p.username}`);
       assert.ok(p.avatar_url && /^https:\/\//.test(p.avatar_url), 'commenter profile image present');
       assert.ok(p.comment_text && p.comment_text.trim().length > 0, 'comment text present');
       assert.equal(p.source_url, input);
@@ -189,7 +190,7 @@ describe('/players page integration', () => {
     const texts = d.found.map(p => p.comment_text);
     assert.ok(texts.includes('You gotta be kidding me'));
     assert.ok(texts.includes('wombo combo'));
-    assert.ok(d.found.some(p => p.username === '@Vorzna'));
+    assert.ok(d.found.some(p => p.username === 'Vorzna'));
 
     // Final done payload carries the player data list (each comment preserved)
     assert.equal(done.data.players.length, d.found.length);

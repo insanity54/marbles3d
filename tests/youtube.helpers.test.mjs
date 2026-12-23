@@ -7,6 +7,7 @@ import {
   extractChannelId,
   extractVideoId,
   cleanCommentText,
+  cleanDisplayName,
   parseAvatarUrl,
   parseChannelPage,
   decodeHtmlEntities,
@@ -282,6 +283,12 @@ describe('parseChannelPage / decodeHtmlEntities', () => {
   test('decodeHtmlEntities handles numeric and named entities', () => {
     assert.equal(decodeHtmlEntities('&#39;x&#x27; &amp; &quot;y&quot;'), "'x' & \"y\"");
   });
+
+  test('cleanDisplayName strips leading @ handles', () => {
+    assert.equal(cleanDisplayName('@Vorzna'), 'Vorzna');
+    assert.equal(cleanDisplayName('  @00p13p  '), '00p13p');
+    assert.equal(cleanDisplayName('Alice'), 'Alice');
+  });
 });
 
 describe('innertube video comments fallback', () => {
@@ -302,6 +309,12 @@ describe('innertube video comments fallback', () => {
           ok: true,
           text: async () => watchHtml,
         };
+      }
+      if (url.includes('/channel/UCX_vcXgRDQoRcDD0zPvqufw')) {
+        return { ok: true, text: async () => '<meta property="og:title" content="Vorzna Display">' };
+      }
+      if (url.includes('/channel/UCg2SEIA4UYHxXNO3Thq41eg')) {
+        return { ok: true, text: async () => '<meta property="og:title" content="00p13p Display">' };
       }
       if (url.includes('/youtubei/v1/next')) {
         return {
@@ -345,14 +358,14 @@ describe('innertube video comments fallback', () => {
 
     const players = await resolveYouTubeInput('https://www.youtube.com/watch?v=DpNuf9efJtw', 'BADKEY', f);
     assert.equal(players.length, 2);
-    assert.equal(players[0].username, '@Vorzna');
+    assert.equal(players[0].username, 'Vorzna Display');
     assert.equal(players[0].comment_text, 'Hello <b>world</b> &amp; more');
     assert.equal(players[0].message, 'Hello world & more');
     assert.equal(players[0].avatar_url, 'https://yt3.ggpht.com/dUqw');
     assert.equal(players[0].youtube_id, 'UCX_vcXgRDQoRcDD0zPvqufw');
     assert.equal(players[0].source_url, 'https://www.youtube.com/watch?v=DpNuf9efJtw');
     assert.equal(players[1].comment_text, 'Second comment');
-    assert.equal(players[1].username, '@00p13p');
+    assert.equal(players[1].username, '00p13p Display');
 
     // API attempted, watch page fetched, then innertube next POST
     assert.ok(calls[0].url.includes('googleapis.com/youtube/v3/commentThreads'));
