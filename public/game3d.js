@@ -189,6 +189,7 @@ const LEVEL_CONFIG = {
 let levelConfig = LEVEL_CONFIG[LEVEL] || LEVEL_CONFIG[1];
 let LCFG = levelConfig;
 let levelCreatorName = '';
+let canEditLevel = false;
 let PATH_STEPS = Math.max(80, Math.round(840 * LCFG.lengthScale));
 const RADIAL_STEPS = 16;
 let R_OUTER = LCFG.radius * (20/18) + 6;
@@ -1303,7 +1304,17 @@ async function init() {
     }
     const editBtn = document.getElementById('editLevelBtn');
     if (editBtn) editBtn.addEventListener('click', enter3DEdit);
+    document.querySelectorAll('.fork-level-btn').forEach(btn => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', forkLevelAndEdit);
+    });
+    applyLevelPermissionsUI();
     animate();
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('edit') === '1' && canEditLevel) {
+        enter3DEdit();
+    }
 }
 
 function bezierPoint(p0, c1, c2, p3, t) {
@@ -2464,6 +2475,33 @@ function updateLevelCreatorLabel() {
     el.textContent = `Created by ${name}`;
 }
 
+function applyLevelPermissionsUI() {
+    document.querySelectorAll('#edit3dBtn, #editLevelBtn').forEach(btn => {
+        btn.style.display = canEditLevel ? '' : 'none';
+    });
+    document.querySelectorAll('.fork-level-btn').forEach(btn => {
+        btn.style.display = canEditLevel ? 'none' : '';
+    });
+}
+
+async function forkLevelAndEdit() {
+    const buttons = document.querySelectorAll('.fork-level-btn');
+    buttons.forEach(btn => { btn.disabled = true; });
+    try {
+        const res = await fetch('/api/level/' + LEVEL + '/fork', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+            window.location.href = '/settings#auth';
+            return;
+        }
+        if (!res.ok || !data.level) throw new Error(data.error || 'Failed to fork level');
+        window.location.href = '/level/' + data.level.id + '?edit=1';
+    } catch (e) {
+        alert(e.message || 'Failed to fork level');
+        buttons.forEach(btn => { btn.disabled = false; });
+    }
+}
+
 async function loadLevelConfig() {
     let cfg = null;
     try {
@@ -2472,11 +2510,13 @@ async function loadLevelConfig() {
         if (data.level) {
             cfg = data.level.config;
             levelCreatorName = String(data.level.creatorName || '');
+            canEditLevel = !!data.level.canEdit;
         }
     } catch (e) {}
     applyLevelConfig(cfg);
     if (!levelConfig.physics) levelConfig.physics = { ...params };
     updateLevelCreatorLabel();
+    applyLevelPermissionsUI();
 }
 
 function applyPhysics() {
@@ -2528,7 +2568,7 @@ async function loadPlayers() {
     if (!players || players.length === 0) {
         const lineup = document.getElementById('lineupScreen');
         if (lineup) {
-            lineup.innerHTML = '<div style="text-align:center;"><h1>No players!</h1><p>Please add players first.</p><a href="/players" style="padding:10px 20px;background:#00d4ff;color:#1a1a2e;border-radius:8px;text-decoration:none;">Add Players</a><br><button id="edit3dBtn" class="btn btn-warning btn-lg mt-3">Edit</button></div>';
+            lineup.innerHTML = '<div style="text-align:center;"><h1>No players!</h1><p>Please add players first.</p><a href="/players" style="padding:10px 20px;background:#00d4ff;color:#1a1a2e;border-radius:8px;text-decoration:none;">Add Players</a><br><button id="edit3dBtn" class="btn btn-warning btn-lg mt-3 ms-2" style="display:none;">Edit</button><button id="forkLevelBtn" class="btn btn-info btn-lg mt-3 ms-2 fork-level-btn" style="display:none;">Fork &amp; Edit</button></div>';
         }
         return;
     }
@@ -5121,7 +5161,14 @@ async function persistLevelConfig() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ config })
     });
-    if (!res.ok) throw new Error('save failed');
+    if (!res.ok) {
+        let message = 'save failed';
+        try {
+            const data = await res.json();
+            if (data && data.error) message = data.error;
+        } catch (e) {}
+        throw new Error(message);
+    }
     applyLevelConfig(config);
     applyPhysics();
     if (!raceStarted || edit3d) {
@@ -5151,7 +5198,7 @@ async function saveSettings() {
         await persistLevelConfig();
         alert('Settings saved');
     } catch (e) {
-        alert('Failed to save');
+        alert(e.message || 'Failed to save');
     }
 }
 
@@ -5166,7 +5213,7 @@ async function saveAndTest() {
         }
         window.startRace();
     } catch (e) {
-        alert('Failed to save');
+        alert(e.message || 'Failed to save');
     }
 }
 
@@ -6455,6 +6502,10 @@ async function persist3DEditor() {
 
 async function enter3DEdit() {
     if (edit3d) return;
+    if (!canEditLevel) {
+        alert('You can only edit your own levels. Fork this level to make an editable copy.');
+        return;
+    }
     edit3d = true;
     camera.fov = 75;
     camera.updateProjectionMatrix();
@@ -6522,7 +6573,8 @@ async function enter3DEdit() {
 async function exit3DEdit() {
     if (!edit3d) return true;
     let failed = false;
-    try { await persist3DEditor(); } catch (e) { failed = true; }
+    let failMessage = 'Failed to save 3D edits';
+    try { await persist3DEditor(); } catch (e) { failed = true; failMessage = e.message || failMessage; }
     edit3d = false;
     if (edit3dGizmo) {
         disposeEdit3DObject(edit3dGizmo);
@@ -6570,7 +6622,8 @@ async function exit3DEdit() {
     syncCameraFramingUI();
     syncCameraTravelUI();
     updateCameraPreview();
-    if (failed) alert('Failed to save 3D edits');
+    applyLevelPermissionsUI();
+    if (failed) alert(failMessage);
     return !failed;
 }
 

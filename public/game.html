@@ -261,7 +261,8 @@
                 <h1>Player Lineup</h1>
                 <div id="playerList" style="display: flex; gap: 20px; flex-wrap: wrap;"></div>
                 <button id="startRaceBtn" class="btn btn-primary btn-lg mt-3">Start Race</button>
-                <button id="edit3dBtn" class="btn btn-warning btn-lg mt-3 ms-2">Edit</button>
+                <button id="edit3dBtn" class="btn btn-warning btn-lg mt-3 ms-2" style="display:none;">Edit</button>
+                <button id="forkLevelBtn" class="btn btn-info btn-lg mt-3 ms-2 fork-level-btn" style="display:none;">Fork &amp; Edit</button>
                 <a href="/" class="btn btn-secondary btn-lg mt-3 ms-2">Home</a>
             </div>
         </div>
@@ -272,7 +273,8 @@
             <div id="leaderboard">
                 <h2>Leaderboard</h2>
                 <div id="leaderboardList"></div>
-                <button id="editLevelBtn" class="btn btn-primary mt-2">Edit</button>
+                <button id="editLevelBtn" class="btn btn-primary mt-2" style="display:none;">Edit</button>
+                <button id="forkLevelBtnLeaderboard" class="btn btn-info mt-2 ms-2 fork-level-btn" style="display:none;">Fork &amp; Edit</button>
                 <button onclick="location.href='/'" class="btn btn-secondary mt-2 ms-2">Home</button>
             </div>
         </div>

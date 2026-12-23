@@ -127,6 +127,7 @@ const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const processStartedAt = Date.now();
 const runtimeMetrics = {
   levelCreates: 0,
+  levelForks: 0,
   levelSaves: 0,
   authRegistrations: 0,
   authLogins: 0,
@@ -333,6 +334,7 @@ function renderMetrics(): string {
   lines.push("# HELP marbles_runtime_events_total Runtime event counters since process start.");
   lines.push("# TYPE marbles_runtime_events_total counter");
   lines.push(`marbles_runtime_events_total{event="level_create"} ${runtimeMetrics.levelCreates}`);
+  lines.push(`marbles_runtime_events_total{event="level_fork"} ${runtimeMetrics.levelForks}`);
   lines.push(`marbles_runtime_events_total{event="level_save"} ${runtimeMetrics.levelSaves}`);
   lines.push(`marbles_runtime_events_total{event="auth_register"} ${runtimeMetrics.authRegistrations}`);
   lines.push(`marbles_runtime_events_total{event="auth_login"} ${runtimeMetrics.authLogins}`);
@@ -884,6 +886,44 @@ const server = Bun.serve({
         }
       },
     },
+    "/api/level/:id/fork": {
+      POST: async (req) => {
+        const user = getSessionUser(req);
+        if (!user) {
+          return Response.json({ error: "Sign in with a passkey to fork levels" }, { status: 401 });
+        }
+        try {
+          const sourceId = Number(req.params.id);
+          const db = getDb();
+          const source = db.query("SELECT id, config FROM levels WHERE id = ?").get(sourceId) as { id: number; config: string } | null;
+          if (!source) return Response.json({ error: "Not found" }, { status: 404 });
+          let cfg: any = {};
+          try { cfg = JSON.parse(source.config || "{}"); } catch { cfg = {}; }
+          if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+          const inserted = db.run("INSERT INTO levels (name, config, user_id) VALUES (?, ?, ?)", [
+            "",
+            JSON.stringify(cfg),
+            user.id,
+          ]);
+          const id = Number(inserted.lastInsertRowid);
+          cfg = { ...cfg, level: id };
+          const name = `Level ${id}`;
+          db.run("UPDATE levels SET name = ?, config = ? WHERE id = ?", [name, JSON.stringify(cfg), id]);
+          runtimeMetrics.levelForks++;
+          runtimeMetrics.levelCreates++;
+          return Response.json({
+            level: {
+              id,
+              name,
+              creatorName: user.name || `Player ${user.id}`,
+              forkedFrom: sourceId,
+            },
+          });
+        } catch (e) {
+          return Response.json({ error: "Failed to fork level" }, { status: 500 });
+        }
+      },
+    },
     "/api/level/:id": {
       GET: async (req) => {
         const id = Number(req.params.id);
@@ -894,6 +934,8 @@ const server = Bun.serve({
           WHERE l.id = ?
         `).get(id) as { id: number; name: string; config: string; user_id: number | null; creator_name: string | null } | null;
         if (!row) return Response.json({ error: "Not found" }, { status: 404 });
+        const user = getSessionUser(req);
+        const canEdit = !!user && row.user_id != null && Number(row.user_id) === Number(user.id);
         let config = {};
         try { config = JSON.parse(row.config || "{}"); } catch {}
         return Response.json({
@@ -902,27 +944,29 @@ const server = Bun.serve({
             name: row.name,
             config,
             creatorName: row.creator_name || "Marbles 3D",
+            canEdit,
           },
         });
       },
       POST: async (req) => {
+        const user = getSessionUser(req);
+        if (!user) {
+          return Response.json({ error: "Sign in with a passkey to edit levels" }, { status: 401 });
+        }
         try {
           const id = Number(req.params.id);
-          const body = await req.json() as { config: any };
-          const user = getSessionUser(req);
           const db = getDb();
-          if (user) {
-            db.run("UPDATE levels SET config = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP, save_count = COALESCE(save_count, 0) + 1 WHERE id = ?", [
-              JSON.stringify(body.config || {}),
-              user.id,
-              id,
-            ]);
-          } else {
-            db.run("UPDATE levels SET config = ?, updated_at = CURRENT_TIMESTAMP, save_count = COALESCE(save_count, 0) + 1 WHERE id = ?", [
-              JSON.stringify(body.config || {}),
-              id,
-            ]);
+          const row = db.query("SELECT id, user_id FROM levels WHERE id = ?").get(id) as { id: number; user_id: number | null } | null;
+          if (!row) return Response.json({ error: "Not found" }, { status: 404 });
+          if (row.user_id == null || Number(row.user_id) !== Number(user.id)) {
+            return Response.json({ error: "You can only edit your own levels; fork this level to make an editable copy" }, { status: 403 });
           }
+          const body = await req.json() as { config: any };
+          db.run("UPDATE levels SET config = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP, save_count = COALESCE(save_count, 0) + 1 WHERE id = ?", [
+            JSON.stringify(body.config || {}),
+            user.id,
+            id,
+          ]);
           runtimeMetrics.levelSaves++;
           return Response.json({ success: true });
         } catch (e) {
