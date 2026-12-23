@@ -368,7 +368,7 @@ function renderHtmlFile(path: string): Response {
 }
 
 const server = Bun.serve({
-  port: 3000,
+  port: Number(envValue("PORT") || process.env.PORT || 3000),
   routes: {
     "/": {
       GET: async (req) => {

@@ -6524,8 +6524,6 @@ async function enter3DEdit() {
     if (rp) rp.style.display = 'none';
     const ev = document.getElementById('eventViewer');
     if (ev) ev.style.display = 'none';
-    const pc = document.getElementById('physicsControls');
-    if (pc) pc.style.display = 'none';
     const controls = document.getElementById('controls');
     if (controls) controls.style.display = '';
     const fps = document.getElementById('fpsPanel');

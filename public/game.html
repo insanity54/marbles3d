@@ -95,16 +95,6 @@
             <div id="fpsText">FPS: 0</div>
             <canvas id="fpsGraph" width="120" height="30" style="display:block;margin-top:4px;"></canvas>
         </div>
-        <div id="physicsControls" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 440px; right: 10px; pointer-events: all; z-index: 200; font-size: 12px; max-height: calc(100vh - 450px); overflow-y: auto;">
-            <div style="margin-bottom: 5px;">Gravity <input type="range" class="form-range" id="gravity" min="2" max="40" step="0.5" value="25"></div>
-            <div style="margin-bottom: 5px;">Friction <input type="range" class="form-range" id="friction" min="0" max="1" step="0.01" value="0.4"></div>
-            <div style="margin-bottom: 5px;">Restitution <input type="range" class="form-range" id="restitution" min="0" max="1" step="0.01" value="0.2"></div>
-            <div style="margin-bottom: 5px;">Linear Damping <input type="range" class="form-range" id="linearDamping" min="0" max="0.5" step="0.01" value="0.05"></div>
-            <div style="margin-bottom: 5px;">Angular Damping <input type="range" class="form-range" id="angularDamping" min="0" max="0.5" step="0.01" value="0.1"></div>
-            <div style="margin-bottom: 5px;">Camera Orbit <input type="range" class="form-range" id="camSpeed" min="0" max="0.05" step="0.001" value="0.008"></div>
-            <div style="margin-bottom: 5px;">Time Scale <input type="range" class="form-range" id="timeScale" min="0.5" max="5" step="0.1" value="1.0"></div>
-            <button id="saveSettings" class="btn btn-primary btn-sm mt-2">Save Settings</button>
-        </div>
         <div id="controls" class="card bg-dark text-light p-2 shadow-sm" style="position: absolute; top: 80px; left: 10px; pointer-events: all; z-index: 200; font-size: 12px; max-height: calc(100vh - 90px); overflow-y: auto; width: 400px;">
             <div id="chuteEditor" style="display:none;">
                 <div id="chuteEditorSection" class="border rounded p-2 mb-2">
@@ -193,6 +183,17 @@
                     <div id="skyboxPreview" style="margin-top:6px;display:none;">
                         <img id="skyboxPreviewImg" style="width:100%;border-radius:4px;border:1px solid #555;" alt="Skybox preview">
                         <button type="button" id="clearSkyboxBtn" class="btn btn-sm btn-outline-danger mt-1">Remove Skybox</button>
+                    </div>
+                    <div id="physicsControls" class="border-top mt-2 pt-2" style="font-size:12px;">
+                        <div style="font-weight:bold;margin-bottom:6px;">Physics</div>
+                        <div style="margin-bottom: 5px;">Gravity <input type="range" class="form-range" id="gravity" min="2" max="40" step="0.5" value="25"></div>
+                        <div style="margin-bottom: 5px;">Friction <input type="range" class="form-range" id="friction" min="0" max="1" step="0.01" value="0.4"></div>
+                        <div style="margin-bottom: 5px;">Restitution <input type="range" class="form-range" id="restitution" min="0" max="1" step="0.01" value="0.2"></div>
+                        <div style="margin-bottom: 5px;">Linear Damping <input type="range" class="form-range" id="linearDamping" min="0" max="0.5" step="0.01" value="0.05"></div>
+                        <div style="margin-bottom: 5px;">Angular Damping <input type="range" class="form-range" id="angularDamping" min="0" max="0.5" step="0.01" value="0.1"></div>
+                        <div style="margin-bottom: 5px;">Camera Orbit <input type="range" class="form-range" id="camSpeed" min="0" max="0.05" step="0.001" value="0.008"></div>
+                        <div style="margin-bottom: 5px;">Time Scale <input type="range" class="form-range" id="timeScale" min="0.5" max="5" step="0.1" value="1.0"></div>
+                        <button id="saveSettings" class="btn btn-primary btn-sm mt-2">Save Settings</button>
                     </div>
                 </div>
 
