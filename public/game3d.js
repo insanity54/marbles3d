@@ -3111,9 +3111,17 @@ function splatMarble(m, cause) {
     }
 }
 
+function setRaceInProgressPanelsHidden(hidden) {
+    const controls = document.getElementById('controls');
+    const physics = document.getElementById('physicsControls');
+    if (controls) controls.style.display = hidden ? 'none' : '';
+    if (physics) physics.style.display = hidden ? 'none' : '';
+}
+
 window.startRace = function() {
     document.getElementById('lineupScreen').classList.add('hidden');
     document.getElementById('preRaceScreen').classList.remove('hidden');
+    setRaceInProgressPanelsHidden(true);
 
     // Position camera for the race during pre-race
     cameraPathDistance = 0;
@@ -6934,6 +6942,7 @@ function resetToPregame() {
     if (rp) rp.style.display = '';
     const ev = document.getElementById('eventViewer');
     if (ev) ev.style.display = '';
+    setRaceInProgressPanelsHidden(false);
     const eventList = document.getElementById('eventList');
     if (eventList) eventList.innerHTML = '';
     const svg = document.getElementById('linesOverlay');
@@ -6951,6 +6960,7 @@ function resetToPregame() {
 
 function endRaceEarly() {
     clearChatBubbles();
+    setRaceInProgressPanelsHidden(true);
     const endBtn = document.getElementById('endRaceBtn');
     if (endBtn) endBtn.style.display = 'none';
     const rp = document.getElementById('rightPanel');
@@ -6967,6 +6977,7 @@ function endRaceEarly() {
 function endRace() {
     clearChatBubbles();
     raceFinished = true;
+    setRaceInProgressPanelsHidden(true);
     const endBtn = document.getElementById('endRaceBtn');
     if (endBtn) endBtn.style.display = 'none';
     const rp = document.getElementById('rightPanel');

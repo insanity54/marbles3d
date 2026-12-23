@@ -344,8 +344,25 @@ function renderMetrics(): string {
   add("process_start_time_seconds", "Process start time in Unix seconds.", "gauge", (processStartedAt / 1000).toFixed(3));
   lines.push("# HELP marbles_info Build information.");
   lines.push("# TYPE marbles_info gauge");
-  lines.push('marbles_info{version="1.1.0"} 1');
+  lines.push(`marbles_info{version="${APP_VERSION}"} 1`);
   return lines.join("\n") + "\n";
+}
+
+const APP_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+    return String(pkg.version || "0.0.0");
+  } catch {
+    return "0.0.0";
+  }
+})();
+
+function renderHtmlFile(path: string): Response {
+  let html = readFileSync(path, "utf8");
+  html = html.replaceAll("__APP_VERSION__", APP_VERSION);
+  return new Response(html, {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
 }
 
 const server = Bun.serve({
@@ -353,17 +370,17 @@ const server = Bun.serve({
   routes: {
     "/": {
       GET: async (req) => {
-        return new Response(Bun.file("./public/index.html"));
+        return renderHtmlFile("./public/index.html");
       },
     },
     "/settings": {
       GET: async (req) => {
-        return new Response(Bun.file("./public/config.html"));
+        return renderHtmlFile("./public/config.html");
       },
     },
     "/setup": {
       GET: async (req) => {
-        return new Response(Bun.file("./public/setup.html"));
+        return renderHtmlFile("./public/setup.html");
       },
     },
     "/metrics": {
@@ -380,17 +397,17 @@ const server = Bun.serve({
     },
     "/level/:level": {
       GET: async (req) => {
-        return new Response(Bun.file("./public/game.html"));
+        return renderHtmlFile("./public/game.html");
       },
     },
     "/levels": {
       GET: async (req) => {
-        return new Response(Bun.file("./public/levels.html"));
+        return renderHtmlFile("./public/levels.html");
       },
     },
     "/players": {
       GET: async (req) => {
-        return new Response(Bun.file("./public/players.html"));
+        return renderHtmlFile("./public/players.html");
       },
     },
     "/api/players": {
